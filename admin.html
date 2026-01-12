@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Viral Chocolate</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f4f4; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        h1, h2 { color: #3C1B1F; }
+        #loginContainer { text-align: center; background: white; padding: 40px; border-radius: 10px; max-width: 400px; margin: 50px auto; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        #loginContainer input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        #loginContainer button {
+            width: 100%;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        .btn { padding: 10px 20px; background: #E63946; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #c1121f; }
+        .product-list { margin-top: 30px; }
+        .product-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #eee; }
+        .product-item img { width: 50px; height: 50px; object-fit: cover; border-radius: 5px; margin-right: 15px; }
+        .stats-box { background: #3C1B1F; color: white; padding: 15px; border-radius: 5px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Product Grid and Card Styles */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 30px; }
+        .product-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; padding: 10px; background: white; text-align: center; }
+        .product-card img { width: 100%; height: 100px; object-fit: contain; border-radius: 5px; margin-bottom: 8px; }
+        .product-card h4 { font-size: 13px; margin: 5px 0; color: #3C1B1F; }
+        .product-card p { font-size: 12px; color: #666; margin: 3px 0; }
+        .product-card .btn { padding: 6px 10px; font-size: 12px; margin-top: 5px; width: 100%; }
+        .product-discount-input { font-size: 12px; padding: 6px; }
+        
+        /* Additional admin-specific styles */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(60, 27, 31, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        
+        .password-container {
+            position: relative;
+            width: 100%;
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .preview-container {
+            margin-top: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px dashed #ddd;
+            border-radius: 5px;
+            background: #fafafa;
+            width: fit-content;
+            max-width: none;
+        }
+
+        .preview-container img {
+            width: auto !important;
+            height: auto !important;
+            border-radius: 5px;
+            display: block;
+            max-width: 200px !important;
+            max-height: 100px !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Edit Order Modal -->
+    <div id="editOrderModal" class="modal">
+        <div class="login-card" style="text-align: left;">
+            <h2>Edit Order</h2>
+            <form id="editOrderForm">
+                <input type="hidden" id="editOrderIndex">
+                <div class="form-group">
+                    <label>Total Amount (₹)</label>
+                    <input type="number" id="editOrderTotal" required>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Address</label>
+                    <input type="text" id="editOrderAddress" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn">Save Changes</button>
+                    <button type="button" class="btn" style="background: #ccc;" onclick="document.getElementById('editOrderModal').style.display='none'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Stats Modal -->
+    <div id="editStatsModal" class="modal">
+        <div class="login-card" style="text-align: left;">
+            <h2>Edit Total Orders</h2>
+            <form id="editStatsForm">
+                <div class="form-group">
+                    <label>Total Orders Count</label>
+                    <input type="number" id="editStatsCount" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn">Update</button>
+                    <button type="button" class="btn" style="background: #ccc;" onclick="document.getElementById('editStatsModal').style.display='none'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Product Modal -->
+    <div id="editProductModal" class="modal">
+        <div class="login-card" style="text-align: left; max-height: 90vh; overflow-y: auto;">
+            <h2>Edit Product</h2>
+            <form id="editProductForm">
+                <input type="hidden" id="editProductId">
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" id="editPName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Price (₹)</label>
+                    <input type="number" id="editPPrice" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="editPType">
+                        <option value="milk">Milk Chocolate</option>
+                        <option value="dark">Dark Chocolate</option>
+                        <option value="double">Double Chocolate</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>New Image (Optional)</label>
+                    <input type="file" id="editPImage" accept="image/*">
+                    <div class="preview-container">
+                        <img id="editImagePreview" alt="Preview" style="display:block;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn">Save Changes</button>
+                    <button type="button" class="btn" style="background: #ccc;" onclick="document.getElementById('editProductModal').style.display='none'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <h2>Admin Login 🍓</h2>
+            <p style="margin-bottom: 20px; color: #666;">Please enter your password to continue.</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <div class="password-container">
+                        <input type="password" id="loginPassword" placeholder="Password" required>
+                        <i class="fas fa-eye toggle-password" id="togglePassword"></i>
+                    </div>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="adminContent" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="index (3).html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Website</a>
+        <button id="logoutBtn" class="btn" style="background-color: #E63946; padding: 8px 20px;">Logout <i class="fas fa-lock"></i></button>
+    </div>
+    
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+        
+        <div class="stats-section">
+            <div>
+                <h3>Total Orders (Simulated)</h3>
+                <div class="stat-value"><span id="orderCount">0</span> <i class="fas fa-pen" style="font-size: 1rem; cursor: pointer; opacity: 0.5;" onclick="editOrderCount()"></i></div>
+            </div>
+            <button class="btn btn-reset" id="resetBtn">Reset Offers</button>
+            <button class="btn" style="background-color: #666; margin-left: 10px;" onclick="clearMyHistory()">Clear My History</button>
+        </div>
+        
+        <h2>Offer Timer Settings</h2>
+        <form id="timerSettingsForm" style="background: #f5f5f5; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+            <h3 style="margin-top: 0; margin-bottom: 15px;">Schedule Timer (From Date to Date)</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group">
+                    <label>Start Date & Time</label>
+                    <input type="datetime-local" id="scheduleStartDateTime" required>
+                </div>
+                <div class="form-group">
+                    <label>End Date & Time</label>
+                    <input type="datetime-local" id="scheduleEndDateTime" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Timer Bottom Text</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="scheduleTimerBottomText" placeholder="e.g. Hurry up! Limited time offer." style="flex: 1; width: auto;">
+                    <button type="button" class="btn" style="background-color: #666; white-space: nowrap;" onclick="document.getElementById('scheduleTimerBottomText').value = ''">Clear</button>
+                </div>
+            </div>
+            <button type="button" class="btn" style="background-color: #28a745;" onclick="startScheduleTimer()">Start Schedule Timer</button>
+            <button type="button" class="btn" style="background-color: #dc3545;" onclick="stopScheduleTimer()">Stop Schedule Timer</button>
+            
+            <div id="scheduleTimerDisplay" style="margin-top: 20px; text-align: center; padding: 20px; background: white; border-radius: 10px; display: none; border: 2px solid var(--strawberry);">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; font-size: 1.3rem; font-weight: bold; color: var(--strawberry);">
+                    <div>
+                        <div id="timerDays">00</div>
+                        <small style="color: #666; font-size: 0.7rem;">Days</small>
+                    </div>
+                    <div>
+                        <div id="timerHours">00</div>
+                        <small style="color: #666; font-size: 0.7rem;">Hours</small>
+                    </div>
+                    <div>
+                        <div id="timerMinutes">00</div>
+                        <small style="color: #666; font-size: 0.7rem;">Minutes</small>
+                    </div>
+                    <div>
+                        <div id="timerSeconds">00</div>
+                        <small style="color: #666; font-size: 0.7rem;">Seconds</small>
+                    </div>
+                </div>
+                <h4 id="scheduleTimerPreviewBottomText" style="color: var(--chocolate); margin-top: 15px;"></h4>
+            </div>
+        </form>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Offer Settings</h2>
+        <form id="offerSettingsForm">
+            <div class="form-group">
+                <label>Free Topping Limit (Customers)</label>
+                <input type="number" id="toppingLimit" required placeholder="10">
+            </div>
+            <button type="submit" class="btn">Save Settings</button>
+        </form>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Shipping Settings</h2>
+        <form id="shippingSettingsForm">
+            <div class="form-group">
+                <label>Delivery Charge (₹)</label>
+                <input type="number" id="deliveryCharge" required placeholder="40">
+            </div>
+            <div class="form-group">
+                <label>Free Delivery Threshold (₹)</label>
+                <input type="number" id="freeDeliveryThreshold" required placeholder="149">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn">Save Settings</button>
+                <button type="button" class="btn" style="background: #666;" onclick="resetShippingSettings()">Reset to Default (₹149)</button>
+            </div>
+        </form>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Location Settings</h2>
+        <form id="locationSettingsForm">
+            <div class="form-group">
+                <label>Store Latitude</label>
+                <input type="text" id="storeLat" required placeholder="15.4319267">
+            </div>
+            <div class="form-group">
+                <label>Store Longitude</label>
+                <input type="text" id="storeLng" required placeholder="76.5280701">
+            </div>
+            <div class="form-group">
+                <label>Delivery Radius (km)</label>
+                <input type="number" id="deliveryRadius" required placeholder="5">
+            </div>
+            <button type="submit" class="btn">Save Settings</button>
+        </form>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Website Appearance</h2>
+<form id="appearanceForm">
+    <div class="form-group">
+        <label>Hero Section Video URL</label>
+        <input type="text" id="heroVideo" placeholder="Enter video URL (e.g., from cdn.pixabay.com)">
+    </div>
+    <div class="form-group">
+        <label>Hero Section Poster Image (Fallback)</label>
+        <input type="file" id="heroPoster" accept="image/*">
+        <div class="preview-container"><img id="heroPosterPreview" alt="Preview" style="display:none;"></div>
+    </div>
+    <div class="form-group">
+        <label>Viral Image 1</label>
+        <input type="file" id="viralImage1" accept="image/*">
+        <div class="preview-container"><img id="viralImage1Preview" alt="Preview" style="display:none;"></div>
+    </div>
+    <div class="form-group">
+        <label>Viral Image 2</label>
+        <input type="file" id="viralImage2" accept="image/*">
+        <div class="preview-container"><img id="viralImage2Preview" alt="Preview" style="display:none;"></div>
+    </div>
+    <div class="form-group">
+        <label>Viral Image 3</label>
+        <input type="file" id="viralImage3" accept="image/*">
+        <div class="preview-container"><img id="viralImage3Preview" alt="Preview" style="display:none;"></div>
+    </div>
+    <div class="form-group">
+        <label>About Section Image</label>
+        <input type="file" id="aboutImage" accept="image/*">
+        <div class="preview-container"><img id="aboutImagePreview" alt="Preview" style="display:none;"></div>
+    </div>
+    <button type="submit" class="btn">Save Appearance</button>
+</form>
+
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Add New Product</h2>
+        <form id="addProductForm">
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="pName" required placeholder="e.g. Wild Strawberry Chocolate Glass">
+            </div>
+            
+            <div class="form-group">
+                <label>Price (₹)</label>
+                <input type="number" id="pPrice" required placeholder="99">
+            </div>
+            
+            <div class="form-group">
+                <label>Type</label>
+                <select id="pType">
+                    <option value="milk">Milk Chocolate</option>
+                    <option value="dark">Dark Chocolate</option>
+                    <option value="double">Double Chocolate</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Image</label>
+                <input type="file" id="pImage" accept="image/*" required>
+                <div class="preview-container">
+                    <img id="imagePreview" alt="Preview">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Video (Optional)</label>
+                <input type="file" id="pVideo" accept="video/*">
+                <small style="color: #666;">Short, looping videos recommended.</small>
+            </div>
+            
+            <button type="submit" class="btn">Add Product</button>
+        </form>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Recent Orders</h2>
+        <div id="ordersList" class="orders-list">
+            <!-- Orders will be loaded here -->
+        </div>
+
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Current Products</h2>
+        <div id="productsList" class="products-grid">
+            <!-- Products will be loaded here -->
+        </div>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Customer Ratings & Reviews</h2>
+        <div id="ratingsList" style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+            <!-- Ratings will be loaded here -->
+        </div>
+        
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h2>Change Password</h2>
+        <form id="changePasswordForm">
+            <div class="form-group">
+                <label>Old Password</label>
+                <input type="password" id="oldPass" required>
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="newPass" required>
+            </div>
+            <button type="submit" class="btn">Change Password</button>
+        </form>
+    </div>
+    </div>
+
+    <script>
+        // Default products to fallback on if localStorage is empty
+        const defaultProducts = [
+            {
+                id: 1,
+                name: "Wild Strawberry Chocolate Glass",
+                price: 99,
+                type: "milk",
+                image: "https://images.unsplash.com/photo-1464454709131-ffd692591ee5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"
+            },
+            {
+                id: 2,
+                name: "Premium Strawberry Topping",
+                price: 99,
+                type: "milk",
+                image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"
+            },
+            {
+                id: 3,
+                name: "Dark Chocolate Glass",
+                price: 109,
+                type: "dark",
+                image: "https://images.unsplash.com/photo-1481391243133-f96216dcb5d2?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"
+            },
+            {
+                id: 4,
+                name: "Double Chocolate Glass",
+                price: 129,
+                type: "double",
+                image: "https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"
+            }
+        ];
+        
+        // Default testimonials to fallback on
+        const defaultTestimonials = [
+            {
+                name: "Priya S.",
+                text: "The best dessert I've had in Gangavathi! The strawberries are so fresh and the chocolate is perfectly rich. Ordered 3 times already!",
+                rating: 5
+            },
+            {
+                name: "Rajesh K.",
+                text: "Finally, London's viral chocolate in our city! Tastes exactly like the videos. My kids can't stop asking for more! 🍓🍫",
+                rating: 5
+            },
+            {
+                name: "Anita M.",
+                text: "Amazing quality and presentation! Perfect for celebrations. The staff is super friendly too. Highly recommend!",
+                rating: 5
+            }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Always show login on page load unless already logged in this session
+            const loginOverlay = document.getElementById('loginOverlay');
+            const loginPassword = document.getElementById('loginPassword');
+            
+            if (!loginOverlay) {
+                console.error('Login overlay element not found!');
+                return;
+            }
+            
+            const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true';
+            if (isLoggedIn) {
+                loginOverlay.style.display = 'none';
+                document.getElementById('adminContent').style.display = 'block';
+            } else {
+                loginOverlay.style.display = 'flex';
+                document.getElementById('adminContent').style.display = 'none';
+                if (loginPassword) {
+                    loginPassword.focus();
+                }
+            }
+            console.log('Login status:', isLoggedIn, 'Overlay display:', loginOverlay.style.display);
+
+            // Shortcut to Lock/Login (Ctrl + Alt + S)
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    sessionStorage.removeItem('adminLoggedIn');
+                    document.getElementById('loginOverlay').style.display = 'flex';
+                    document.getElementById('adminContent').style.display = 'none';
+                    document.getElementById('loginPassword').value = '';
+                    document.getElementById('loginPassword').focus();
+                }
+            });
+
+            // Logout Button
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                sessionStorage.removeItem('adminLoggedIn');
+                window.location.href = 'index (3).html';
+            });
+
+            // Toggle Password Visibility
+            document.getElementById('togglePassword').addEventListener('click', function() {
+                const passwordInput = document.getElementById('loginPassword');
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                this.classList.toggle('fa-eye-slash');
+            });
+
+            // Login Form Handler
+            document.getElementById('loginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                const originalText = btn.textContent;
+                btn.textContent = 'Checking...';
+                
+                const inputPass = document.getElementById('loginPassword').value;
+                const storedPass = localStorage.getItem('adminPassword') || 'gvt@123';
+                
+                if (inputPass === storedPass) {
+                    sessionStorage.setItem('adminLoggedIn', 'true');
+                    document.getElementById('loginOverlay').style.display = 'none';
+                    document.getElementById('adminContent').style.display = 'block';
+                    btn.textContent = originalText;
+                } else {
+                    alert('Incorrect Password');
+                    btn.textContent = originalText;
+                }
+            });
+
+            updateStats();
+            loadOfferSettings();
+            loadShippingSettings();
+            loadLocationSettings();
+            loadScheduleTimer();
+            loadAppearanceSettings();
+            renderProducts();
+            renderOrders();
+            renderRatings();
+            
+            // Edit Stats Form Handler
+            document.getElementById('editStatsForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const count = document.getElementById('editStatsCount').value;
+                localStorage.setItem('viralOrdersCount', count);
+                updateStats();
+                document.getElementById('editStatsModal').style.display = 'none';
+                alert('Order count updated successfully!');
+            });
+
+            // Save Appearance Settings
+            document.getElementById('appearanceForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button[type="submit"]');
+                btn.textContent = 'Saving...';
+                btn.disabled = true;
+
+                try {
+                    const currentSettings = JSON.parse(localStorage.getItem('viralAppearanceSettings')) || {};
+                    const settings = {
+                        heroVideo: document.getElementById('heroVideo').value,
+                        heroPoster: (document.getElementById('heroPoster').files[0]) ? await toBase64(document.getElementById('heroPoster').files[0]) : currentSettings.heroPoster,
+                        viralImage1: (document.getElementById('viralImage1').files[0]) ? await toBase64(document.getElementById('viralImage1').files[0]) : currentSettings.viralImage1,
+                        viralImage2: (document.getElementById('viralImage2').files[0]) ? await toBase64(document.getElementById('viralImage2').files[0]) : currentSettings.viralImage2,
+                        viralImage3: (document.getElementById('viralImage3').files[0]) ? await toBase64(document.getElementById('viralImage3').files[0]) : currentSettings.viralImage3,
+                        aboutImage: (document.getElementById('aboutImage').files[0]) ? await toBase64(document.getElementById('aboutImage').files[0]) : currentSettings.aboutImage,
+                    };
+
+                    localStorage.setItem('viralAppearanceSettings', JSON.stringify(settings));
+                    alert('Appearance settings updated successfully!');
+                } catch (error) {
+                    console.error('Error saving appearance settings:', error);
+                    alert('An error occurred while saving. The image(s) might be too large.');
+                } finally {
+                    btn.textContent = 'Save Appearance';
+                    btn.disabled = false;
+                }
+            });
+
+            // Save Offer Settings
+            document.getElementById('offerSettingsForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const settings = {
+                    toppingLimit: Number(document.getElementById('toppingLimit').value)
+                };
+                localStorage.setItem('viralOfferSettings', JSON.stringify(settings));
+                alert('Offer settings updated successfully!');
+            });
+            
+            // Image Preview
+            document.getElementById('pImage').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = document.getElementById('imagePreview');
+                        img.src = e.target.result;
+                        img.style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Add preview functionality for new image inputs
+            document.getElementById('heroPoster').addEventListener('change', (e) => handleImagePreview(e, 'heroPosterPreview'));
+            document.getElementById('viralImage1').addEventListener('change', (e) => handleImagePreview(e, 'viralImage1Preview'));
+            document.getElementById('viralImage2').addEventListener('change', (e) => handleImagePreview(e, 'viralImage2Preview'));
+            document.getElementById('viralImage3').addEventListener('change', (e) => handleImagePreview(e, 'viralImage3Preview'));
+            document.getElementById('aboutImage').addEventListener('change', (e) => handleImagePreview(e, 'aboutImagePreview'));
+        });
+
+        function handleImagePreview(event, previewId) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(previewId);
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function loadAppearanceSettings() {
+            const settings = JSON.parse(localStorage.getItem('viralAppearanceSettings')) || {};
+            document.getElementById('heroVideo').value = settings.heroVideo || '';
+            
+            if (settings.heroPoster) {
+                document.getElementById('heroPosterPreview').src = settings.heroPoster;
+                document.getElementById('heroPosterPreview').style.display = 'block';
+            }
+            if (settings.viralImage1) {
+                document.getElementById('viralImage1Preview').src = settings.viralImage1;
+                document.getElementById('viralImage1Preview').style.display = 'block';
+            }
+            if (settings.viralImage2) {
+                document.getElementById('viralImage2Preview').src = settings.viralImage2;
+                document.getElementById('viralImage2Preview').style.display = 'block';
+            }
+            if (settings.viralImage3) {
+                document.getElementById('viralImage3Preview').src = settings.viralImage3;
+                document.getElementById('viralImage3Preview').style.display = 'block';
+            }
+            if (settings.aboutImage) {
+                document.getElementById('aboutImagePreview').src = settings.aboutImage;
+                document.getElementById('aboutImagePreview').style.display = 'block';
+            }
+        }
+
+        // Update Stats
+        function updateStats() {
+            let count = 0;
+            try {
+                count = localStorage.getItem('viralOrdersCount') || 0;
+            } catch (e) {}
+            document.getElementById('orderCount').textContent = count;
+        }
+
+        // Load Offer Settings
+        function loadOfferSettings() {
+            const settings = JSON.parse(localStorage.getItem('viralOfferSettings')) || {
+                toppingLimit: 10
+            };
+            document.getElementById('toppingLimit').value = settings.toppingLimit;
+        }
+
+        // Load Shipping Settings
+        function loadShippingSettings() {
+            const shippingSettings = JSON.parse(localStorage.getItem('viralShippingSettings')) || {
+                deliveryCharge: 40,
+                freeDeliveryThreshold: 149
+            };
+            document.getElementById('deliveryCharge').value = shippingSettings.deliveryCharge;
+            document.getElementById('freeDeliveryThreshold').value = shippingSettings.freeDeliveryThreshold;
+        }
+
+        // Save Shipping Settings
+        document.getElementById('shippingSettingsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const shippingSettings = {
+                deliveryCharge: Number(document.getElementById('deliveryCharge').value),
+                freeDeliveryThreshold: Number(document.getElementById('freeDeliveryThreshold').value)
+            };
+            localStorage.setItem('viralShippingSettings', JSON.stringify(shippingSettings));
+            alert('Shipping settings updated successfully!\n\nPlease refresh the website to see the changes.\n\nDelivery Charge: ₹' + shippingSettings.deliveryCharge + '\nFree Delivery at: ₹' + shippingSettings.freeDeliveryThreshold);
+        });
+
+        // Reset Shipping Settings
+        function resetShippingSettings() {
+            const defaultSettings = {
+                deliveryCharge: 40,
+                freeDeliveryThreshold: 149
+            };
+            localStorage.setItem('viralShippingSettings', JSON.stringify(defaultSettings));
+            document.getElementById('deliveryCharge').value = 40;
+            document.getElementById('freeDeliveryThreshold').value = 149;
+            alert('Shipping settings reset to default!\n\nDelivery Charge: ₹40\nFree Delivery at: ₹149\n\nPlease refresh the website to see the changes.');
+        }
+        // Load Location Settings
+        function loadLocationSettings() {
+            const settings = JSON.parse(localStorage.getItem('viralLocationSettings')) || {
+                lat: '15.4319267',
+                lng: '76.5280701',
+                radius: 5
+            };
+            document.getElementById('storeLat').value = settings.lat;
+            document.getElementById('storeLng').value = settings.lng;
+            document.getElementById('deliveryRadius').value = settings.radius;
+        }
+
+        // Save Location Settings
+        document.getElementById('locationSettingsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const settings = {
+                lat: document.getElementById('storeLat').value,
+                lng: document.getElementById('storeLng').value,
+                radius: Number(document.getElementById('deliveryRadius').value)
+            };
+            localStorage.setItem('viralLocationSettings', JSON.stringify(settings));
+            alert('Location settings updated successfully!');
+        });
+
+        // Edit Order Count Manually
+        window.editOrderCount = function() {
+            const current = localStorage.getItem('viralOrdersCount') || 0;
+            document.getElementById('editStatsCount').value = current;
+            document.getElementById('editStatsModal').style.display = 'flex';
+        };
+
+        // Render Products
+        function renderProducts() {
+            const list = document.getElementById('productsList');
+            list.innerHTML = '';
+            
+            let products;
+            try {
+                // Try to get products from local storage
+                products = JSON.parse(localStorage.getItem('viralChocolateProducts'));
+                // Ensure it's a valid array
+                if (!Array.isArray(products)) {
+                    products = null; // Force fallback to default if data is not an array
+                }
+            } catch (e) {
+                // If parsing fails (corrupted data), log the error and fallback
+                console.error("Error loading products from localStorage:", e);
+                products = null;
+            }
+            
+            // If no products were loaded from storage, use the defaults
+            if (!Array.isArray(products) || products.length === 0) {
+                products = [...defaultProducts];
+                // Save defaults to local storage so we can use them next time
+                localStorage.setItem('viralChocolateProducts', JSON.stringify(products));
+            }
+
+            const productDiscounts = JSON.parse(localStorage.getItem('viralProductDiscounts')) || {};
+            
+            // Now, render whatever products we have
+            products.forEach(p => {
+                const discount = productDiscounts[p.id] || { discountAmount: 0 };
+                const div = document.createElement('div');
+                div.className = 'product-card';
+                div.innerHTML = `
+                    <img src="${p.image}" alt="${p.name}">
+                    <div class="product-info">
+                        <h4>${p.name}</h4>
+                        <p style="font-size: 11px;">₹${p.price} | ${p.type}</p>
+                        <div style="margin: 6px 0; font-size: 11px;">
+                            <label style="display: block; margin-bottom: 3px;">Discount (₹):</label>
+                            <input type="number" class="product-discount-input" data-product-id="${p.id}" value="${discount.discountAmount || ''}" placeholder="0" style="width: 100%; padding: 4px; font-size: 11px;">
+                        </div>
+                        <button class="btn" style="width: 100%; margin-bottom: 3px; padding: 5px; font-size: 11px;" onclick="openEditProduct(${p.id})">Edit</button>
+                        <button class="btn btn-delete" style="padding: 5px; font-size: 11px;" onclick="deleteProduct(${p.id})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+            // Add event listeners for discount inputs
+            document.querySelectorAll('.product-discount-input').forEach(input => {
+                input.addEventListener('change', saveProductDiscountFromInput);
+            });
+        }
+
+        // Save product discount when input changes
+        window.saveProductDiscountFromInput = function(event) {
+            const productId = parseInt(event.target.dataset.productId);
+            const discountAmount = event.target.value ? parseInt(event.target.value) : 0;
+            
+            let productDiscounts = JSON.parse(localStorage.getItem('viralProductDiscounts')) || {};
+            
+            if (discountAmount > 0) {
+                productDiscounts[productId] = { discountAmount: discountAmount };
+            } else {
+                delete productDiscounts[productId];
+            }
+            
+            localStorage.setItem('viralProductDiscounts', JSON.stringify(productDiscounts));
+        };
+
+        // Delete Product
+        window.deleteProduct = function(id) {
+            if(confirm('Are you sure you want to delete this product?')) {
+                let products = JSON.parse(localStorage.getItem('viralChocolateProducts')) || [];
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('viralChocolateProducts', JSON.stringify(products));
+                renderProducts();
+            }
+        };
+
+        // Open Edit Product Modal
+        window.openEditProduct = function(id) {
+            const products = JSON.parse(localStorage.getItem('viralChocolateProducts')) || [];
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            document.getElementById('editProductId').value = product.id;
+            document.getElementById('editPName').value = product.name;
+            document.getElementById('editPPrice').value = product.price;
+            document.getElementById('editPType').value = product.type;
+            
+            const imgPreview = document.getElementById('editImagePreview');
+            imgPreview.src = product.image;
+            imgPreview.style.display = 'block';
+            
+            // Clear file input
+            document.getElementById('editPImage').value = '';
+
+            document.getElementById('editProductModal').style.display = 'flex';
+        };
+
+        // Handle Edit Product Submit
+        document.getElementById('editProductForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const id = Number(document.getElementById('editProductId').value);
+            const name = document.getElementById('editPName').value;
+            const price = Number(document.getElementById('editPPrice').value);
+            const type = document.getElementById('editPType').value;
+            const imageFile = document.getElementById('editPImage').files[0];
+
+            let products = JSON.parse(localStorage.getItem('viralChocolateProducts')) || [];
+            const index = products.findIndex(p => p.id === id);
+            
+            if (index !== -1) {
+                products[index].name = name;
+                products[index].price = price;
+                products[index].type = type;
+
+                if (imageFile) {
+                    try {
+                        const imageBase64 = await toBase64(imageFile);
+                        products[index].image = imageBase64;
+                    } catch (error) {
+                        alert('Error processing image');
+                        return;
+                    }
+                }
+                
+                localStorage.setItem('viralChocolateProducts', JSON.stringify(products));
+                renderProducts();
+                document.getElementById('editProductModal').style.display = 'none';
+                alert('Product updated successfully!');
+            }
+        });
+
+        // Edit Image Preview
+        document.getElementById('editPImage').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('editImagePreview').src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Render Orders
+        function renderOrders() {
+            const list = document.getElementById('ordersList');
+            list.innerHTML = '';
+            
+            const orders = JSON.parse(localStorage.getItem('viralPastOrders')) || [];
+            
+            if (orders.length === 0) {
+                list.innerHTML = '<p style="color: #666; text-align: center;">No orders found yet.</p>';
+                return;
+            }
+
+            orders.forEach((order, index) => {
+                const date = new Date(order.timestamp).toLocaleString();
+                const itemsList = order.items.map(i => `${i.quantity}x ${i.name} (${i.addons})`).join(', ');
+                
+                const div = document.createElement('div');
+                div.className = 'order-item';
+                div.innerHTML = `
+                    <div class="order-details" style="flex: 1;">
+                        <h4>Order #${orders.length - index}</h4>
+                        <div class="order-meta"><i class="far fa-clock"></i> ${date}</div>
+                        <div class="order-meta"><strong>Items:</strong> ${itemsList}</div>
+                        <div class="order-meta"><strong>Address:</strong> ${order.address || 'N/A'}</div>
+                        <div style="font-weight: bold; color: var(--strawberry);">Total: ₹${order.total}</div>
+                    </div>
+                    <div class="order-actions">
+                        <button class="btn" style="padding: 8px 15px; font-size: 0.9rem;" onclick="openEditOrder(${index})">Edit</button>
+                        <button class="btn btn-delete" style="padding: 8px 15px; font-size: 0.9rem; width: auto;" onclick="deleteOrder(${index})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Delete Order
+        window.deleteOrder = function(index) {
+            if(confirm('Delete this order record?')) {
+                const orders = JSON.parse(localStorage.getItem('viralPastOrders')) || [];
+                orders.splice(index, 1);
+                localStorage.setItem('viralPastOrders', JSON.stringify(orders));
+                renderOrders();
+            }
+        };
+
+        // Edit Order Logic
+        window.openEditOrder = function(index) {
+            const orders = JSON.parse(localStorage.getItem('viralPastOrders')) || [];
+            const order = orders[index];
+            document.getElementById('editOrderIndex').value = index;
+            document.getElementById('editOrderTotal').value = order.total;
+            document.getElementById('editOrderAddress').value = order.address;
+            document.getElementById('editOrderModal').style.display = 'flex';
+        };
+
+        document.getElementById('editOrderForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const index = document.getElementById('editOrderIndex').value;
+            const orders = JSON.parse(localStorage.getItem('viralPastOrders')) || [];
+            
+            if (orders[index]) {
+                orders[index].total = Number(document.getElementById('editOrderTotal').value);
+                orders[index].address = document.getElementById('editOrderAddress').value;
+                localStorage.setItem('viralPastOrders', JSON.stringify(orders));
+                renderOrders();
+                document.getElementById('editOrderModal').style.display = 'none';
+            }
+        });
+
+        // Render Ratings
+        function renderRatings() {
+            const list = document.getElementById('ratingsList');
+            list.innerHTML = '';
+            
+            let ratings;
+            try {
+                ratings = JSON.parse(localStorage.getItem('viralTestimonials'));
+            } catch (e) { ratings = null; }
+            
+            // If no ratings in storage (and not explicitly empty), use defaults
+            if (!ratings && localStorage.getItem('viralTestimonials') === null) {
+                ratings = [...defaultTestimonials];
+                localStorage.setItem('viralTestimonials', JSON.stringify(ratings));
+            } else {
+                ratings = ratings || [];
+            }
+            
+            if (!ratings || ratings.length === 0) {
+                list.innerHTML = '<p style="color: #666; text-align: center;">No ratings found yet.</p>';
+                return;
+            }
+
+            ratings.forEach((rating, index) => {
+                // Create star display
+                const stars = '⭐'.repeat(rating.rating) + '☆'.repeat(5 - rating.rating);
+                
+                const div = document.createElement('div');
+                div.style.cssText = 'border: 1px solid #eee; border-radius: 8px; padding: 10px; background: #fafafa;';
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 150px;">
+                            <h4 style="color: var(--chocolate); margin-bottom: 4px; font-size: 0.85rem;">${rating.name}</h4>
+                            <div style="color: var(--gold); font-size: 0.65rem; margin-bottom: 4px;">${stars}</div>
+                            <p style="color: #666; line-height: 1.4; font-size: 0.8rem;">"${rating.text}"</p>
+                        </div>
+                        <button class="btn btn-delete" style="padding: 4px 10px; font-size: 0.75rem; white-space: nowrap;" onclick="deleteRating(${index})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Delete Rating
+        window.deleteRating = function(index) {
+            if(confirm('Delete this rating? This action cannot be undone.')) {
+                const ratings = JSON.parse(localStorage.getItem('viralTestimonials')) || [];
+                ratings.splice(index, 1);
+                localStorage.setItem('viralTestimonials', JSON.stringify(ratings));
+                renderRatings();
+                alert('Rating deleted successfully!');
+            }
+        };
+
+        // Reset Offers
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if(confirm('Are you sure you want to reset the offer count? This will make the launch offer available again.')) {
+                localStorage.setItem('viralOrdersCount', 0);
+                localStorage.removeItem('viralOfferClaimed');
+                updateStats();
+                alert('Offers reset successfully!');
+            }
+        });
+
+        // Clear Local History Only (For Testing)
+        window.clearMyHistory = function() {
+            localStorage.removeItem('viralOfferClaimed');
+            alert('Your local offer history has been cleared. You can claim the offer again!');
+            updateStats();
+        };
+
+        // Add Product
+        document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.textContent;
+            btn.textContent = 'Adding...';
+            btn.disabled = true;
+            
+            const name = document.getElementById('pName').value;
+            const price = Number(document.getElementById('pPrice').value);
+            const type = document.getElementById('pType').value;
+            const imageFile = document.getElementById('pImage').files[0];
+            const videoFile = document.getElementById('pVideo').files[0];
+            
+            if (!imageFile) {
+                alert('Please select an image');
+                btn.textContent = originalText;
+                btn.disabled = false;
+                return;
+            }
+
+            try {
+                // Convert Image to Base64
+                const imageBase64 = await toBase64(imageFile);
+                let videoBase64 = null;
+                
+                if (videoFile) {
+                    videoBase64 = await toBase64(videoFile);
+                }
+
+                // Get existing products
+                let products = JSON.parse(localStorage.getItem('viralChocolateProducts'));
+                if (!products || products.length === 0) {
+                    products = [...defaultProducts];
+                }
+
+                // Create new product
+                const newProduct = {
+                    id: Date.now(), // simple unique id
+                    name: name,
+                    price: price,
+                    type: type,
+                    image: imageBase64,
+                    video: videoBase64
+                };
+
+                // Save
+                products.push(newProduct);
+                localStorage.setItem('viralChocolateProducts', JSON.stringify(products));
+                
+                alert('Product added successfully!');
+                document.getElementById('addProductForm').reset();
+                document.getElementById('imagePreview').style.display = 'none';
+                renderProducts();
+                
+            } catch (error) {
+                console.error(error);
+                alert('Error adding product. The image might be too large for local storage.');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        // Helper: File to Base64
+        const toBase64 = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+        
+        // Password Logic
+        // Initialize default password if not set
+        if (!localStorage.getItem('adminPassword')) {
+            localStorage.setItem('adminPassword', 'gvt@123');
+        }
+
+        document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPass = document.getElementById('oldPass').value;
+            const newPass = document.getElementById('newPass').value;
+            const currentPass = localStorage.getItem('adminPassword');
+
+            if (oldPass === currentPass) {
+                localStorage.setItem('adminPassword', newPass);
+                alert('Password changed successfully!');
+                e.target.reset();
+            } else {
+                alert('Incorrect old password!');
+            }
+        });
+
+        // Schedule Timer Variables
+        let scheduleTimerInterval = null;
+        let scheduleEndTime = null;
+
+        // Start Schedule Timer
+        window.startScheduleTimer = function() {
+            const startDateTime = document.getElementById('scheduleStartDateTime').value;
+            const endDateTime = document.getElementById('scheduleEndDateTime').value;
+            const bottomText = document.getElementById('scheduleTimerBottomText').value;
+
+            if (!startDateTime || !endDateTime) {
+                alert('Please select both start and end date/time');
+                return;
+            }
+
+            const startTime = new Date(startDateTime).getTime();
+            const endTime = new Date(endDateTime).getTime();
+            const now = Date.now();
+
+            if (endTime <= now) {
+                alert('End date/time must be in the future');
+                return;
+            }
+
+            if (startTime >= endTime) {
+                alert('Start date must be before end date');
+                return;
+            }
+
+            scheduleEndTime = endTime;
+
+            // Save to localStorage
+            localStorage.setItem('viralScheduleTimer', JSON.stringify({
+                endTime: endTime,
+                startTime: startTime,
+                bottomText: bottomText
+            }));
+
+            document.getElementById('scheduleTimerPreviewBottomText').textContent = bottomText;
+            document.getElementById('scheduleTimerDisplay').style.display = 'block';
+
+            if (scheduleTimerInterval) {
+                clearInterval(scheduleTimerInterval);
+            }
+
+            updateScheduleTimerDisplay();
+            scheduleTimerInterval = setInterval(updateScheduleTimerDisplay, 1000);
+            alert('Schedule timer started!');
+        };
+
+        // Update Schedule Timer Display
+        function updateScheduleTimerDisplay() {
+            const scheduleData = JSON.parse(localStorage.getItem('viralScheduleTimer'));
+            if (!scheduleData) {
+                clearInterval(scheduleTimerInterval);
+                document.getElementById('scheduleTimerDisplay').style.display = 'none';
+                return;
+            }
+
+            const now = Date.now();
+            const startTime = scheduleData.startTime;
+            const endTime = scheduleData.endTime;
+            let timeLeft = 0;
+            let bottomText = scheduleData.bottomText || '';
+
+            // If we haven't started yet, show time until start
+            if (now < startTime) {
+                timeLeft = startTime - now;
+            } else if (now < endTime) {
+                // We're in the active period, show time until end
+                timeLeft = endTime - now;
+            } else {
+                // Timer has ended
+                clearInterval(scheduleTimerInterval);
+                localStorage.removeItem('viralScheduleTimer');
+                document.getElementById('scheduleTimerDisplay').style.display = 'none';
+                alert('Schedule timer has ended!');
+                return;
+            }
+
+            const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+            document.getElementById('timerDays').textContent = String(days).padStart(2, '0');
+            document.getElementById('timerHours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('timerMinutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('timerSeconds').textContent = String(seconds).padStart(2, '0');
+            document.getElementById('scheduleTimerPreviewBottomText').textContent = bottomText;
+        }
+
+        // Stop Schedule Timer
+        window.stopScheduleTimer = function() {
+            if (scheduleTimerInterval) {
+                clearInterval(scheduleTimerInterval);
+            }
+            localStorage.removeItem('viralScheduleTimer');
+            document.getElementById('scheduleTimerDisplay').style.display = 'none';
+            document.getElementById('scheduleStartDateTime').value = '';
+            document.getElementById('scheduleEndDateTime').value = '';
+            alert('Schedule timer stopped!');
+        };
+
+        // Load existing schedule timer on page load
+        function loadScheduleTimer() {
+            const scheduleData = JSON.parse(localStorage.getItem('viralScheduleTimer'));
+            if (scheduleData) {
+                const now = Date.now();
+                if (now < scheduleData.endTime) {
+                    scheduleEndTime = scheduleData.endTime;
+                    document.getElementById('scheduleTimerBottomText').value = scheduleData.bottomText || '';
+                    document.getElementById('scheduleTimerDisplay').style.display = 'block';
+                    updateScheduleTimerDisplay();
+                    scheduleTimerInterval = setInterval(updateScheduleTimerDisplay, 1000);
+                } else {
+                    localStorage.removeItem('viralScheduleTimer');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
